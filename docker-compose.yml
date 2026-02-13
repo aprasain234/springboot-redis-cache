@@ -1,0 +1,51 @@
+version: '3.8'
+
+# ──────────────────────────────────────────────────────────────────
+# Docker Compose file to start Redis for our Spring Boot app
+#
+# Usage:
+#   Start Redis:    docker-compose up -d
+#   Stop Redis:     docker-compose down
+#   View logs:      docker-compose logs redis
+#   Redis CLI:      docker exec -it redis-cache redis-cli
+# ──────────────────────────────────────────────────────────────────
+
+services:
+  redis:
+    image: redis:7.2-alpine       # Lightweight Redis 7.2 image
+    container_name: redis-cache
+    ports:
+      - "6379:6379"               # Map container port to host port
+    volumes:
+      - redis-data:/data           # Persist data between restarts
+    command: redis-server --save 60 1 --loglevel warning
+    # --save 60 1: Save snapshot every 60s if at least 1 change
+    # This gives us persistence without heavy overhead
+
+    # Optional: Add a Redis config file for production-like settings
+    # volumes:
+    #   - ./redis.conf:/usr/local/etc/redis/redis.conf
+    # command: redis-server /usr/local/etc/redis/redis.conf
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # Optional: Redis Commander — a nice web UI to inspect Redis keys
+  # Visit: http://localhost:8081
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: redis-ui
+    ports:
+      - "8081:8081"
+    environment:
+      - REDIS_HOSTS=local:redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
+volumes:
+  redis-data:
+    driver: local

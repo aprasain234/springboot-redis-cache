@@ -1,0 +1,65 @@
+spring:
+  application:
+    name: springboot-redis-cache
+
+  # ──────────────────────────────────────────────
+  # H2 In-memory database (acts as our "slow" data source)
+  # ──────────────────────────────────────────────
+  datasource:
+    url: jdbc:h2:mem:productdb;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+
+  h2:
+    console:
+      enabled: true           # Visit http://localhost:8080/h2-console
+      path: /h2-console
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop   # Creates schema on start, drops on stop
+    show-sql: true            # Shows actual SQL queries so you can SEE when DB is hit
+    properties:
+      hibernate:
+        format_sql: true
+
+  # ──────────────────────────────────────────────
+  # Redis Configuration
+  # ──────────────────────────────────────────────
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      # password: yourpassword   # Uncomment if your Redis requires auth
+      timeout: 2000ms           # Connection timeout
+
+  # ──────────────────────────────────────────────
+  # Spring Cache Configuration
+  # ──────────────────────────────────────────────
+  cache:
+    type: redis                 # Tell Spring to use Redis as the cache backend
+    redis:
+      time-to-live: 600000      # Default TTL = 10 minutes (in milliseconds)
+      cache-null-values: false  # Don't cache null results
+
+# ──────────────────────────────────────────────
+# Actuator (exposes cache metrics/management endpoints)
+# ──────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, caches, metrics
+  endpoint:
+    caches:
+      enabled: true
+
+# ──────────────────────────────────────────────
+# Logging (set to DEBUG so you can see cache HIT/MISS messages)
+# ──────────────────────────────────────────────
+logging:
+  level:
+    org.springframework.cache: TRACE   # Shows "Cache entry for key X found in cache"
+    com.example.cache: DEBUG
+    org.hibernate.SQL: DEBUG
